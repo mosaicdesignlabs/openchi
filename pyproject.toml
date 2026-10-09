@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openchi"
+version = "0.1.0"
+description = "Native Python driver for CH Instruments 1000-series multi-channel potentiostats (unofficial)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Mosaic Design Labs" }]
+keywords = ["potentiostat", "electrochemistry", "CH Instruments", "CHI1030", "voltammetry", "instrument control"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: System :: Hardware :: Hardware Drivers",
+]
+dependencies = []
+
+[project.optional-dependencies]
+serial = ["pyserial>=3.5"]
+pandas = ["pandas"]
+test = ["pytest"]
+
+[project.scripts]
+openchi = "openchi.cli:main"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["tests/diff_fixture.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
