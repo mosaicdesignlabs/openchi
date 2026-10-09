@@ -5,9 +5,29 @@ potentiostats** (developed on a CHI1030D). It talks to the instrument directly
 over its USB serial port: no vendor software, no Windows, no macro files. It
 runs on a Raspberry Pi with nothing but the standard library.
 
+> **Unverified software.** It has been tested on one instrument, a CHI1030D,
+> and that testing has been limited. Check its results against the vendor
+> software before you rely on them. Not for clinical or diagnostic use.
+
 > Unofficial. Not affiliated with or endorsed by CH Instruments, Inc. "CH
 > Instruments" and "CHI" are their trademarks, used here only to say which
 > hardware this works with.
+
+## Why
+
+CH Instruments potentiostats are popular, high-performance lab instruments.
+Their control software is a 32-bit Windows program, run from its GUI or from
+macro files. Elsewhere the vendor's only route is running that program under
+Wine, which they describe as a beta. That makes it hard to put a CHI in an
+automated experiment: a Python loop that decides the next run from the last
+one, on a small Linux computer next to the cell.
+
+openchi is part of [Mosaic Design Labs](https://mosaicdesignlabs.com)' work
+on open science and experimental automation. It drives the instrument
+directly, so scripts run anywhere Python does and the whole experiment can be
+written down and rerun.
+[Hard Potato](https://github.com/jrlLAB/hardpotato) takes the other route: it
+writes CHI macro files and runs the vendor program on Windows.
 
 ## Install
 
@@ -65,6 +85,9 @@ channel 1. `sensitivity` is the current range in A/V, either one value or a
 `{channel: A/V}` mapping.
 
 ## How far to trust it
+
+The checks below are against recordings. Runs on a live instrument have been
+few: one CHI1030D and one test cell.
 
 Every frame the driver sends is checked, byte for byte, against what the
 vendor software sends for the same parameters. Every decoded number is checked
