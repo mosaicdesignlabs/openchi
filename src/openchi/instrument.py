@@ -38,6 +38,7 @@ class Identity:
 
 
 PointCallback = Callable[[int, dict[str, float]], None]
+QuietCallback = Callable[[float, float], None]
 
 
 def plan_run(technique: Technique, channels: Iterable[int] = (1,),
@@ -159,13 +160,18 @@ class Potentiostat:
     def run(self, technique: Technique, channels: Iterable[int] = (1,),
             sensitivity: float | Mapping[int, float] = 1e-6, quiet_time: float = 2.0,
             filter: int | None = None, on_point: PointCallback | None = None,
-            should_stop: Callable[[], bool] | None = None) -> Result:
+            should_stop: Callable[[], bool] | None = None,
+            on_quiet: QuietCallback | None = None) -> Result:
         """Run a technique and return its data.
 
         ``sensitivity`` is the current range in A/V, one value for all channels
         or a mapping per channel. ``on_point(index, values)`` is called as each
-        point arrives. ``should_stop()`` is polled between points; returning
-        True ends the run early and returns the points so far.
+        point arrives. ``should_stop()`` is polled between points and between
+        quiet-time readings; returning True ends the run early and returns the
+        points so far. During the quiet time the cell is held at the starting
+        potential and channel 1's current is read about every 35 ms;
+        ``on_quiet(t, amps)`` gets each reading, and all of them are kept in
+        ``meta["quiet_trace"]`` as ``[t, amps]`` pairs.
         """
         if self.calibration is None:
             self.read_calibration()
@@ -173,25 +179,39 @@ class Potentiostat:
         started = datetime.now(timezone.utc)
         for cmd, words in plan.prerun:
             self.command(cmd, words)
-        quiet = self._quiet(quiet_time, plan) if plan.quiet else []
-        data = self._stream(plan, on_point, should_stop)
+        quiet = self._quiet(quiet_time, plan, on_quiet, should_stop) if plan.quiet else []
+        if should_stop and should_stop():
+            data = self._stopped_before_stream(plan)
+        else:
+            data = self._stream(plan, on_point, should_stop)
         res = Result(technique.name, technique.params(), plan.channels,
                      {c: plan.sens[k] for k, c in enumerate(plan.channels)},
                      plan.decode(data, len(data) // plan.bytes_per_point))
         res.meta.update(started=started.isoformat(), model=self.model, n_samples=plan.n,
-                        quiet_current=quiet[-1] if quiet else None,
+                        quiet_current=quiet[-1][1] if quiet else None, quiet_trace=quiet,
                         calibration=self.calibration.to_dict())
         if self._identity:
             res.meta["serial"] = self._identity.serial
         return res
 
-    def _quiet(self, qt: float, plan: Plan) -> list[float]:
+    def _quiet(self, qt: float, plan: Plan, on_quiet: QuietCallback | None = None,
+               should_stop: Callable[[], bool] | None = None) -> list[list[float]]:
         out = []
-        end = time.monotonic() + qt
-        while time.monotonic() < end:
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < qt:
+            if should_stop and should_stop():
+                break
             raw = struct.unpack("<I", self.command(0x07, [1, QUIET_N], 4, 1.0))[0]
-            out.append(self.calibration.current(raw, QUIET_N, plan.sens[0]))
+            point = [round(time.monotonic() - t0, 4), self.calibration.current(raw, QUIET_N, plan.sens[0])]
+            out.append(point)
+            if on_quiet:
+                on_quiet(*point)
         return out
+
+    def _stopped_before_stream(self, plan: Plan) -> bytes:
+        for cmd, words in plan.postrun:
+            self.command(cmd, words)
+        return b""
 
     def _stream(self, plan: Plan, on_point, should_stop) -> bytes:
         per = plan.bytes_per_point
