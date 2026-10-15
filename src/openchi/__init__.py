@@ -9,7 +9,7 @@ from .result import Result
 from .techniques import CA, CC, CV, DPV, IT, LSV, NPV, OCP, SWV, AmperometricIT
 from .transport import SimulatedInstrument
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = ["CA", "CC", "CV", "DPV", "IT", "LSV", "NPV", "OCP", "SWV", "AmperometricIT", "Calibration", "Identity",
            "Potentiostat", "ProtocolError", "Result", "SimulatedInstrument", "UnverifiedWarning", "plan_run"]

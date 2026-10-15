@@ -1,6 +1,7 @@
 """Byte transports: a real serial port, or a simulated instrument for tests."""
 from __future__ import annotations
 
+import errno
 import os
 import struct
 import sys
@@ -35,7 +36,12 @@ class PosixSerial:
             attrs[6][termios.VMIN] = 0
             attrs[6][termios.VTIME] = 0
             termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
-            fcntl.ioctl(self.fd, termios.TIOCMBIC, struct.pack("I", termios.TIOCM_DTR | termios.TIOCM_RTS))
+            try:
+                fcntl.ioctl(self.fd, termios.TIOCMBIC, struct.pack("I", termios.TIOCM_DTR | termios.TIOCM_RTS))
+            except OSError as e:
+                # A pty (a simulated instrument) has no modem lines.
+                if e.errno != errno.ENOTTY:
+                    raise
             termios.tcflush(self.fd, termios.TCIOFLUSH)
         except BaseException:
             os.close(self.fd)
