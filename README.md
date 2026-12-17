@@ -31,9 +31,11 @@ writes CHI macro files and runs the vendor program on Windows.
 
 ## Install
 
+openchi is not on PyPI yet. Until it is, install it from GitHub:
+
 ```bash
-pip install openchi            # Linux / macOS: standard library only
-pip install "openchi[serial]"  # Windows: uses pyserial
+pip install git+https://github.com/mosaicdesignlabs/openchi            # Linux / macOS: standard library only
+pip install "openchi[serial] @ git+https://github.com/mosaicdesignlabs/openchi"  # Windows: uses pyserial
 ```
 
 ## Use
